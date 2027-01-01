@@ -1,16 +1,29 @@
 import * as Phaser from 'phaser';
 import { Bird } from '../objects/Bird';
+import { Clouds } from '../objects/Clouds';
+import { Eagles } from '../objects/Eagles';
+import { Ground } from '../objects/Ground';
+import { Meteors } from '../objects/Meteors';
 import { Pipes } from '../objects/Pipes';
+import { Scenery } from '../objects/Scenery';
 import { Score } from '../objects/Score';
 
 const GROUND_TOP = 590; // batas atas tanah
+const SCROLL_SPEED = -150; // kecepatan pipa dan tanah, minus = ke kiri
+const CLOUD_FACTOR = 0.25; // paralaks awan: 25% dari kecepatan tanah
 
 // GameScene cuma mengatur (mirip GameManager). Detail tiap object ada di src/objects/.
 export class GameScene extends Phaser.Scene {
+  private clouds!: Clouds;
+  private scenery!: Scenery;
+  private ground!: Ground;
   private bird!: Bird;
   private pipes!: Pipes;
+  private eagles!: Eagles;
+  private meteors!: Meteors;
   private score!: Score;
   private info!: Phaser.GameObjects.Text;
+  private spaceKey?: Phaser.Input.Keyboard.Key;
   private isDead = false;
 
   constructor() {
@@ -24,55 +37,80 @@ export class GameScene extends Phaser.Scene {
     console.log('create jalan');
     this.isDead = false;
 
+    // Urutan dibuat = urutan gambar: yang pertama paling belakang.
+    this.clouds = new Clouds(this, SCROLL_SPEED * CLOUD_FACTOR);
+    this.scenery = new Scenery(this, GROUND_TOP, SCROLL_SPEED);
+    this.ground = new Ground(this, GROUND_TOP, SCROLL_SPEED);
     this.bird = new Bird(this, 90, 300);
-    this.pipes = new Pipes(this, GROUND_TOP);
+    this.pipes = new Pipes(this, GROUND_TOP, SCROLL_SPEED);
+    this.eagles = new Eagles(this, this.bird);
+    this.meteors = new Meteors(this, GROUND_TOP);
     this.score = new Score(this, 180, 50);
 
-    // Tanah + collider statis.
-    const ground = this.add.rectangle(180, 615, 360, 50, 0xded895);
-    this.physics.add.existing(ground, true); // true = static body
-
     this.info = this.add
-      .text(180, 100, 'Klik / Spasi untuk terbang', {
+      .text(180, 100, 'Tahan klik / Spasi untuk naik', {
         fontSize: '18px',
         color: '#ffffff',
         align: 'center',
       })
       .setOrigin(0.5)
-      .setDepth(1); // mirip Order in Layer: di depan pipa
+      .setShadow(1, 1, '#00000099', 3)
+      .setDepth(1); // mirip Order in Layer: di depan rintangan
 
     // collider = menahan (OnCollisionEnter2D), overlap = trigger (OnTriggerEnter2D).
-    this.physics.add.collider(this.bird, ground, () => this.die());
-    this.physics.add.overlap(this.bird, this.pipes.group, () => this.die());
+    this.physics.add.collider(this.bird, this.ground, () => this.die());
+    const hazards = [
+      this.pipes.group,
+      this.eagles.group,
+      this.meteors.group,
+      this.clouds.lightning.group,
+    ];
+    this.physics.add.overlap(this.bird, hazards, () => this.die());
 
-    // Input: event, bukan dicek tiap frame.
-    this.input.on('pointerdown', () => this.onTap());
-    this.input.keyboard?.on('keydown-SPACE', () => this.onTap());
+    // Meteor hancur kalau kena pipa.
+    this.physics.add.overlap(this.meteors.group, this.pipes.group, (meteor) => meteor.destroy());
+
+    // Event: sekali saat mulai ditekan. Status "sedang ditahan" dicek di update().
+    this.spaceKey = this.input.keyboard?.addKey('SPACE');
+    this.input.on('pointerdown', () => this.onPress());
+    this.spaceKey?.on('down', () => this.onPress());
   }
 
   // update(): jalan tiap frame (mirip Update() di Unity).
-  update() {
-    this.bird.update();
-    if (this.isDead) return;
+  update(_time: number, delta: number) {
+    this.bird.update(!this.isDead && this.isHolding());
+    if (this.isDead) return; // dunia berhenti, burung tetap jatuh
 
+    this.clouds.update(delta);
+    this.scenery.update(delta);
+    this.ground.update(delta);
+    this.eagles.update();
+    this.meteors.update();
     this.pipes.update();
     if (this.pipes.checkPassed(this.bird.x)) this.score.increase();
   }
 
-  private onTap() {
-    console.log('flap!');
+  // Mirip Input.GetMouseButton(0) || Input.GetKey(KeyCode.Space).
+  private isHolding() {
+    return this.input.activePointer.isDown || !!this.spaceKey?.isDown;
+  }
+
+  private onPress() {
     if (this.isDead) {
       this.scene.restart(); // mirip reload scene
       return;
     }
     this.info.setVisible(false); // petunjuk hilang setelah mulai main
-    this.bird.flap();
   }
 
   private die() {
     if (this.isDead) return;
     this.isDead = true;
-    this.pipes.stop(); // pipa berhenti, burung tetap jatuh ke tanah
+
+    this.pipes.stop();
+    this.eagles.stop();
+    this.meteors.stop();
+    this.clouds.lightning.stop();
     this.info.setText('Kalah!\nKlik untuk ulang').setVisible(true);
   }
 }

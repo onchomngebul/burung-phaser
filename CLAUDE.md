@@ -5,9 +5,9 @@ Requirements: `docs/brainstorms/2027-01-01-flappy-bird-requirements.md`. Cheatsh
 
 - `npm run dev` (port 5173), `npm run build`
 - `src/main.ts`: game config. `src/scenes/GameScene.ts`: wires objects, collisions, input, game over.
-- `src/objects/`: one file per object (`Bird.ts`, `Pipes.ts`, `Score.ts`). Keep object logic out of the scene.
+- `src/objects/`: one file per object (`Bird`, `Pipes`, `Tentacle`, `Eagles`, `Meteors`, `Clouds`, `Lightning`, `Scenery`, `Ground`, `Score`). Keep object logic out of the scene.
 
 ## Progress (update after each topic/feature)
-- Code done: gravity, flap, ground collision, restart, pipes, pipe collision, score (R1-R5 complete).
+- Code done (beyond the original requirements doc): hold click/Space to glide up, bottom-only pipes, tentacles in 20% of pipes, eagles, meteors, 10% storm clouds with lightning, parallax scenery, score, restart. Art is simple shapes drawn in code with Graphics (no image files).
 - Learned: VS Code, TS vs C#, flow `index.html` → `main.ts` → `GameScene` → `create()` → `update()`.
-- Next: explain gravity, flap, collision, then pipes (group, overlap, timer) and score.
+- Next: explain hold control (acceleration vs gravity), then spawner + group + overlap, tween (tentacle), parallax.

@@ -1,33 +1,36 @@
 import * as Phaser from 'phaser';
+import { Tentacle } from './Tentacle';
 
-const PIPE_SPEED = -150; // minus = ke kiri
 const PIPE_INTERVAL = 1500; // jeda antar pipa (ms)
-const PIPE_GAP = 160; // tinggi celah
 const PIPE_WIDTH = 60;
-const PIPE_MIN_HEIGHT = 60; // supaya celah tidak mepet langit/tanah
+const LIP_HEIGHT = 18; // bibir pipa di ujung atas
 
-// Satu pasang pipa (atas + bawah).
-type PipePair = {
-  top: Phaser.GameObjects.Rectangle;
-  bottom: Phaser.GameObjects.Rectangle;
+// Posisi ujung atas pipa. Makin kecil = makin tinggi (sumbu Y ke bawah).
+const PIPE_TOP_MIN = 220;
+const PIPE_TOP_MAX = 490;
+
+const TENTACLE_CHANCE = 0.2; // 20% pipa berisi tentakel
+const TENTACLE_PIPE_TOP_MIN = 350; // lebih pendek, supaya masih ada ruang di atas tentakel
+
+type Pipe = {
+  shape: Phaser.GameObjects.Container;
+  tentacle?: Tentacle; // tanda ? = boleh tidak ada
   passed: boolean; // sudah dilewati burung?
 };
 
 // Pengatur semua pipa (mirip PipeSpawner di Unity).
 export class Pipes {
-  readonly group: Phaser.Physics.Arcade.Group; // dipakai scene untuk cek tabrakan
+  readonly group: Phaser.Physics.Arcade.Group; // pipa + tentakel, untuk cek tabrakan
   private timer: Phaser.Time.TimerEvent;
-  private pairs: PipePair[] = [];
+  private pipes: Pipe[] = [];
 
   constructor(
     private scene: Phaser.Scene,
     private groundTop: number,
+    speed: number,
   ) {
-    // Semua pipa di group ini: tanpa gravitasi, otomatis jalan ke kiri.
-    this.group = scene.physics.add.group({
-      allowGravity: false,
-      velocityX: PIPE_SPEED,
-    });
+    // Semua isi group: tanpa gravitasi, otomatis jalan ke kiri.
+    this.group = scene.physics.add.group({ allowGravity: false, velocityX: speed });
 
     // Mirip InvokeRepeating: panggil spawn berkala.
     this.timer = scene.time.addEvent({
@@ -39,19 +42,19 @@ export class Pipes {
 
   // Hapus pipa yang sudah keluar layar kiri (mirip Destroy(gameObject)).
   update() {
-    this.pairs = this.pairs.filter((pair) => {
-      if (this.rightEdge(pair) >= 0) return true;
-      pair.top.destroy();
-      pair.bottom.destroy();
+    this.pipes = this.pipes.filter((pipe) => {
+      if (this.rightEdge(pipe) >= 0) return true;
+      pipe.shape.destroy();
+      pipe.tentacle?.destroy();
       return false;
     });
   }
 
-  // True sekali saja untuk tiap pasang pipa yang baru dilewati.
+  // True sekali saja untuk tiap pipa yang baru dilewati.
   checkPassed(birdX: number) {
-    const pair = this.pairs.find((p) => !p.passed && this.rightEdge(p) < birdX);
-    if (!pair) return false;
-    pair.passed = true;
+    const pipe = this.pipes.find((p) => !p.passed && this.rightEdge(p) < birdX);
+    if (!pipe) return false;
+    pipe.passed = true;
     return true;
   }
 
@@ -61,27 +64,42 @@ export class Pipes {
   }
 
   private spawn() {
-    // Acak posisi atas celah, sisanya tinggal dihitung.
-    const gapTop = Phaser.Math.Between(
-      PIPE_MIN_HEIGHT,
-      this.groundTop - PIPE_GAP - PIPE_MIN_HEIGHT,
+    const x = this.scene.scale.width + PIPE_WIDTH / 2; // tepat di luar layar kanan
+    const hasTentacle = Math.random() < TENTACLE_CHANCE;
+    const top = Phaser.Math.Between(
+      hasTentacle ? TENTACLE_PIPE_TOP_MIN : PIPE_TOP_MIN,
+      PIPE_TOP_MAX,
     );
 
-    const top = this.createPipe(0, gapTop);
-    const bottom = this.createPipe(gapTop + PIPE_GAP, this.groundTop);
-    this.pairs.push({ top, bottom, passed: false });
+    // Tentakel dibuat lebih dulu supaya ada di belakang pipa.
+    let tentacle: Tentacle | undefined;
+    if (hasTentacle) {
+      tentacle = new Tentacle(this.scene, x, top);
+      this.group.add(tentacle);
+    }
+
+    const height = this.groundTop - top;
+    const shape = this.scene.add.container(x, top + height / 2, this.drawPipe(height));
+    shape.setSize(PIPE_WIDTH, height); // ukuran hitbox
+    this.group.add(shape); // masuk group = otomatis dapat body
+
+    this.pipes.push({ shape, tentacle, passed: false });
   }
 
-  // Buat satu pipa dari yStart sampai yEnd, tepat di luar layar kanan.
-  private createPipe(yStart: number, yEnd: number) {
-    const height = yEnd - yStart;
-    const x = this.scene.scale.width + PIPE_WIDTH / 2;
-    const pipe = this.scene.add.rectangle(x, yStart + height / 2, PIPE_WIDTH, height, 0x4caf50);
-    this.group.add(pipe); // masuk group = otomatis dapat body
-    return pipe;
+  // Titik (0,0) = tengah pipa. Satu warna + sisi kanan sedikit gelap.
+  private drawPipe(height: number) {
+    const g = this.scene.add.graphics();
+    const top = -height / 2;
+    const bodyWidth = PIPE_WIDTH - 8;
+
+    g.fillStyle(0x3f9a4c).fillRect(-bodyWidth / 2, top, bodyWidth, height);
+    g.fillStyle(0x000000, 0.12).fillRect(bodyWidth / 2 - 14, top, 14, height);
+    g.fillStyle(0x4fb05c).fillRect(-PIPE_WIDTH / 2, top, PIPE_WIDTH, LIP_HEIGHT);
+    g.fillStyle(0x000000, 0.12).fillRect(PIPE_WIDTH / 2 - 16, top, 16, LIP_HEIGHT);
+    return g;
   }
 
-  private rightEdge(pair: PipePair) {
-    return pair.top.x + PIPE_WIDTH / 2;
+  private rightEdge(pipe: Pipe) {
+    return pipe.shape.x + PIPE_WIDTH / 2;
   }
 }
