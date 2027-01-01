@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser';
 
-const EAGLE_SPEED = -380; // jauh lebih cepat dari pipa
+const EAGLE_SPEED = -550; // jauh lebih cepat dari pipa
 const MIN_DELAY = 3500; // jeda acak antar elang (ms)
 const MAX_DELAY = 7000;
 

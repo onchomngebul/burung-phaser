@@ -6,13 +6,7 @@ const STRIKE_INTERVAL = 2000; // jeda antar sambaran (ms)
 const WARNING_TIME = 500; // awan berkedip dulu sebelum menyambar (ms)
 const CLOUD_HALF_WIDTH = 45;
 
-// Posisi dan ukuran awal. Awal permainan selalu awan biasa.
-const START_CLOUDS = [
-  { x: 60, y: 150, scale: 0.8 },
-  { x: 150, y: 70, scale: 0.6 },
-  { x: 230, y: 230, scale: 1 },
-  { x: 340, y: 175, scale: 0.7 },
-];
+const CLOUD_SPACING = 115; // jarak rata-rata antar awan (px)
 
 type Cloud = {
   shape: Phaser.GameObjects.Graphics;
@@ -30,8 +24,16 @@ export class Clouds {
     private speed: number,
   ) {
     this.lightning = new Lightning(scene, speed);
-    this.clouds = START_CLOUDS.map(({ x, y, scale }) => {
-      const shape = scene.add.graphics({ x, y }).setScale(scale);
+
+    // Jumlah awan mengikuti lebar layar. Awan awal selalu awan biasa.
+    const width = scene.scale.width;
+    const count = Math.ceil(width / CLOUD_SPACING);
+    this.clouds = Array.from({ length: count }, (_, i) => {
+      const shape = scene.add.graphics({
+        x: ((i + 0.5) * width) / count,
+        y: Phaser.Math.Between(60, 260),
+      });
+      shape.setScale(Phaser.Math.FloatBetween(0.6, 1));
       this.drawCloud(shape, false);
       return { shape, isStorm: false, strikeIn: 0 };
     });

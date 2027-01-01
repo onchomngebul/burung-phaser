@@ -8,8 +8,11 @@ import { Pipes } from '../objects/Pipes';
 import { Scenery } from '../objects/Scenery';
 import { Score } from '../objects/Score';
 
+const GAME_HEIGHT = 640;
 const GROUND_TOP = 590; // batas atas tanah
 const SCROLL_SPEED = -150; // kecepatan pipa dan tanah, minus = ke kiri
+const MIN_WIDTH = 360; // kalau jendela browser sangat sempit
+const BIRD_X = 0.2; // posisi burung: 20% dari lebar layar
 const CLOUD_FACTOR = 0.25; // paralaks awan: 25% dari kecepatan tanah
 
 // GameScene cuma mengatur (mirip GameManager). Detail tiap object ada di src/objects/.
@@ -36,22 +39,25 @@ export class GameScene extends Phaser.Scene {
   create() {
     console.log('create jalan');
     this.isDead = false;
+    this.fitToBrowser();
+    const { width } = this.scale;
 
     // Urutan dibuat = urutan gambar: yang pertama paling belakang.
     this.clouds = new Clouds(this, SCROLL_SPEED * CLOUD_FACTOR);
     this.scenery = new Scenery(this, GROUND_TOP, SCROLL_SPEED);
     this.ground = new Ground(this, GROUND_TOP, SCROLL_SPEED);
-    this.bird = new Bird(this, 90, 300);
+    this.bird = new Bird(this, width * BIRD_X, 300);
     this.pipes = new Pipes(this, GROUND_TOP, SCROLL_SPEED);
     this.eagles = new Eagles(this, this.bird);
     this.meteors = new Meteors(this, GROUND_TOP);
-    this.score = new Score(this, 180, 50);
+    this.score = new Score(this, width / 2, 50);
 
     this.info = this.add
-      .text(180, 100, 'Tahan klik / Spasi untuk naik', {
+      .text(width / 2, 110, 'Tahan klik kiri / Spasi untuk naik\nKlik kanan untuk dash', {
         fontSize: '18px',
         color: '#ffffff',
         align: 'center',
+        lineSpacing: 6,
       })
       .setOrigin(0.5)
       .setShadow(1, 1, '#00000099', 3)
@@ -72,15 +78,19 @@ export class GameScene extends Phaser.Scene {
 
     // Event: sekali saat mulai ditekan. Status "sedang ditahan" dicek di update().
     this.spaceKey = this.input.keyboard?.addKey('SPACE');
-    this.input.on('pointerdown', () => this.onPress());
+    this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+      if (pointer.button === 2) this.onDash(); // 2 = tombol kanan
+      else this.onPress();
+    });
     this.spaceKey?.on('down', () => this.onPress());
   }
 
   // update(): jalan tiap frame (mirip Update() di Unity).
   update(_time: number, delta: number) {
-    this.bird.update(!this.isDead && this.isHolding());
+    this.bird.update();
     if (this.isDead) return; // dunia berhenti, burung tetap jatuh
 
+    this.bird.fly(this.isHolding(), delta);
     this.clouds.update(delta);
     this.scenery.update(delta);
     this.ground.update(delta);
@@ -90,9 +100,16 @@ export class GameScene extends Phaser.Scene {
     if (this.pipes.checkPassed(this.bird.x)) this.score.increase();
   }
 
+  // Tinggi game tetap 640, lebarnya mengikuti bentuk jendela browser.
+  private fitToBrowser() {
+    const { width, height } = this.scale.parentSize;
+    const gameWidth = Math.round((GAME_HEIGHT * width) / height);
+    this.scale.setGameSize(Math.max(MIN_WIDTH, gameWidth), GAME_HEIGHT);
+  }
+
   // Mirip Input.GetMouseButton(0) || Input.GetKey(KeyCode.Space).
   private isHolding() {
-    return this.input.activePointer.isDown || !!this.spaceKey?.isDown;
+    return this.input.activePointer.leftButtonDown() || !!this.spaceKey?.isDown;
   }
 
   private onPress() {
@@ -103,10 +120,15 @@ export class GameScene extends Phaser.Scene {
     this.info.setVisible(false); // petunjuk hilang setelah mulai main
   }
 
+  private onDash() {
+    if (!this.isDead) this.bird.dash();
+  }
+
   private die() {
     if (this.isDead) return;
     this.isDead = true;
 
+    this.bird.stop();
     this.pipes.stop();
     this.eagles.stop();
     this.meteors.stop();

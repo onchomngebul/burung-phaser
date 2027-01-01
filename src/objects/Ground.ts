@@ -1,25 +1,14 @@
 import * as Phaser from 'phaser';
+import { scatter } from './Scenery';
 
-// Rumpun rumput yang tumbuh di atas tanah.
-const TUFTS = [
-  { x: 22, height: 9 },
-  { x: 76, height: 13 },
-  { x: 131, height: 8 },
-  { x: 190, height: 12 },
-  { x: 268, height: 10 },
-  { x: 325, height: 13 },
-];
-
-// Batu kecil: posisi dihitung dari pojok kiri atas tanah.
-const STONES = [
-  { x: 50, y: 30, size: 12 },
-  { x: 165, y: 38, size: 9 },
-  { x: 285, y: 28, size: 11 },
-];
+const TUFT_SPACING = 58; // jarak rata-rata rumpun rumput (px)
+const STONE_SPACING = 120;
 
 // Tanah: collider-nya diam, yang bergerak cuma gambar hiasannya.
 export class Ground extends Phaser.GameObjects.Rectangle {
   private decoration: Phaser.GameObjects.Graphics;
+  private tufts;
+  private stones;
 
   constructor(
     scene: Phaser.Scene,
@@ -31,6 +20,9 @@ export class Ground extends Phaser.GameObjects.Rectangle {
     super(scene, width / 2, top + height / 2, width, height, 0xded895);
     scene.add.existing(this);
     scene.physics.add.existing(this, true); // true = static body
+
+    this.tufts = scatter(width, TUFT_SPACING, 8, 13);
+    this.stones = scatter(width, STONE_SPACING, 9, 12);
 
     // Gambar dua salinan berdampingan supaya sambungannya tidak kelihatan.
     this.decoration = scene.add.graphics({ x: 0, y: top });
@@ -49,10 +41,10 @@ export class Ground extends Phaser.GameObjects.Rectangle {
     g.fillStyle(0x000000, 0.1).fillRect(left, 9, width, 3); // bayangan rumput
 
     g.fillStyle(0xc4b878);
-    for (const { x, y, size } of STONES) g.fillEllipse(left + x, y, size * 1.6, size * 0.8);
+    for (const { x, size } of this.stones) g.fillEllipse(left + x, 20 + size * 1.5, size * 1.6, size * 0.8);
 
     g.fillStyle(0x6cbf4b);
-    for (const { x, height } of TUFTS) {
+    for (const { x, size: height } of this.tufts) {
       g.fillTriangle(left + x - 5, 1, left + x, 1, left + x - 7, -height * 0.7);
       g.fillTriangle(left + x - 3, 1, left + x + 3, 1, left + x, -height);
       g.fillTriangle(left + x, 1, left + x + 5, 1, left + x + 7, -height * 0.7);

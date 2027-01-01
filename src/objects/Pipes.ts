@@ -3,6 +3,7 @@ import { Tentacle } from './Tentacle';
 
 const PIPE_INTERVAL = 1500; // jeda antar pipa (ms)
 const PIPE_WIDTH = 60;
+const FIRST_PIPE_X = 750; // pipa pertama, supaya ada waktu bersiap
 const LIP_HEIGHT = 18; // bibir pipa di ujung atas
 
 // Posisi ujung atas pipa. Makin kecil = makin tinggi (sumbu Y ke bawah).
@@ -32,11 +33,17 @@ export class Pipes {
     // Semua isi group: tanpa gravitasi, otomatis jalan ke kiri.
     this.group = scene.physics.add.group({ allowGravity: false, velocityX: speed });
 
+    // Layar lebar: isi dulu dengan pipa, biar tidak menunggu lama di awal.
+    const spawnX = this.spawnX();
+    const distance = Math.abs(speed) * (PIPE_INTERVAL / 1000); // jarak antar pipa
+    const count = Math.max(0, Math.floor((spawnX - FIRST_PIPE_X) / distance) + 1);
+    for (let i = count - 1; i >= 0; i--) this.spawn(spawnX - i * distance);
+
     // Mirip InvokeRepeating: panggil spawn berkala.
     this.timer = scene.time.addEvent({
       delay: PIPE_INTERVAL,
       loop: true,
-      callback: () => this.spawn(),
+      callback: () => this.spawn(this.spawnX()),
     });
   }
 
@@ -63,8 +70,12 @@ export class Pipes {
     this.group.setVelocityX(0);
   }
 
-  private spawn() {
-    const x = this.scene.scale.width + PIPE_WIDTH / 2; // tepat di luar layar kanan
+  // Tepat di luar layar kanan.
+  private spawnX() {
+    return this.scene.scale.width + PIPE_WIDTH / 2;
+  }
+
+  private spawn(x: number) {
     const hasTentacle = Math.random() < TENTACLE_CHANCE;
     const top = Phaser.Math.Between(
       hasTentacle ? TENTACLE_PIPE_TOP_MIN : PIPE_TOP_MIN,

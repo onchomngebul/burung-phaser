@@ -5,20 +5,22 @@ const FOREST_FACTOR = 0.12;
 const TREES_FACTOR = 0.4;
 const BUSHES_FACTOR = 0.65;
 
-// Posisi pohon dan semak dalam satu lebar layar.
-const TREES = [
-  { x: 30, height: 95 },
-  { x: 120, height: 125 },
-  { x: 205, height: 85 },
-  { x: 300, height: 110 },
-];
-const BUSHES = [
-  { x: 15, size: 46 },
-  { x: 90, size: 62 },
-  { x: 170, size: 40 },
-  { x: 245, size: 56 },
-  { x: 320, size: 44 },
-];
+// Jarak rata-rata antar gambar (px).
+const FOREST_SPACING = 24;
+const TREES_SPACING = 95;
+const BUSHES_SPACING = 80;
+
+type Item = { x: number; size: number };
+
+// Sebar gambar sepanjang layar, posisi dan ukurannya sedikit acak.
+export function scatter(width: number, spacing: number, minSize: number, maxSize: number): Item[] {
+  const count = Math.ceil(width / spacing);
+  const gap = width / count;
+  return Array.from({ length: count }, (_, i) => ({
+    x: (i + Phaser.Math.FloatBetween(0.3, 0.7)) * gap,
+    size: Phaser.Math.Between(minSize, maxSize),
+  }));
+}
 
 type Layer = { shape: Phaser.GameObjects.Graphics; speed: number };
 
@@ -34,11 +36,16 @@ export class Scenery {
   ) {
     this.width = scene.scale.width;
 
+    // Posisi diacak sekali, supaya semua salinan gambarnya sama.
+    const pines = scatter(this.width, FOREST_SPACING, 135, 175);
+    const trees = scatter(this.width, TREES_SPACING, 80, 130);
+    const bushes = scatter(this.width, BUSHES_SPACING, 38, 64);
+
     // Urutan = jauh ke dekat.
     this.layers = [
-      this.createLayer(groundSpeed * FOREST_FACTOR, (g, left) => this.drawForest(g, left)),
-      this.createLayer(groundSpeed * TREES_FACTOR, (g, left) => this.drawTrees(g, left)),
-      this.createLayer(groundSpeed * BUSHES_FACTOR, (g, left) => this.drawBushes(g, left)),
+      this.createLayer(groundSpeed * FOREST_FACTOR, (g, left) => this.drawForest(g, left, pines)),
+      this.createLayer(groundSpeed * TREES_FACTOR, (g, left) => this.drawTrees(g, left, trees)),
+      this.createLayer(groundSpeed * BUSHES_FACTOR, (g, left) => this.drawBushes(g, left, bushes)),
     ];
   }
 
@@ -60,26 +67,24 @@ export class Scenery {
   }
 
   // y = 0 adalah permukaan tanah, minus = ke atas.
-  private drawForest(g: Phaser.GameObjects.Graphics, left: number) {
+  private drawForest(g: Phaser.GameObjects.Graphics, left: number, items: Item[]) {
     g.fillStyle(0x8fcbc4);
     g.fillRect(left, -100, this.width, 100);
-    for (let i = 0; i < 15; i++) {
-      const x = left + i * 24;
-      const height = 140 + ((i * 2) % 5) * 9;
-      g.fillTriangle(x - 18, -95, x + 18, -95, x, -height);
+    for (const { x, size } of items) {
+      g.fillTriangle(left + x - 20, -95, left + x + 20, -95, left + x, -size);
     }
   }
 
-  private drawTrees(g: Phaser.GameObjects.Graphics, left: number) {
-    for (const { x, height } of TREES) {
-      g.fillStyle(0x8a9a86).fillRect(left + x - 4, -height + 20, 8, height - 20);
-      g.fillStyle(0x6fb5a0).fillEllipse(left + x, -height, 52, 66);
+  private drawTrees(g: Phaser.GameObjects.Graphics, left: number, items: Item[]) {
+    for (const { x, size } of items) {
+      g.fillStyle(0x8a9a86).fillRect(left + x - 4, -size + 20, 8, size - 20);
+      g.fillStyle(0x6fb5a0).fillEllipse(left + x, -size, 52, 66);
     }
   }
 
-  private drawBushes(g: Phaser.GameObjects.Graphics, left: number) {
+  private drawBushes(g: Phaser.GameObjects.Graphics, left: number, items: Item[]) {
     g.fillStyle(0x5aa586);
-    for (const { x, size } of BUSHES) {
+    for (const { x, size } of items) {
       g.fillEllipse(left + x, 0, size, size * 0.8);
       g.fillEllipse(left + x + size * 0.4, 0, size * 0.8, size * 0.5);
     }

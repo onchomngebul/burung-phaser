@@ -2,8 +2,8 @@ import * as Phaser from 'phaser';
 
 const FALL_SPEED = 340;
 const DRIFT_SPEED = -90; // jatuh miring ke kiri
-const MIN_DELAY = 3000; // jeda acak antar meteor (ms)
-const MAX_DELAY = 6500;
+const MIN_DELAY = 800; // jeda acak antar meteor (ms)
+const MAX_DELAY = 2200;
 const RADIUS = 10;
 
 // Pengatur meteor: jatuh tiba-tiba dari atas layar.
@@ -43,7 +43,7 @@ export class Meteors {
   }
 
   private spawn() {
-    const x = Phaser.Math.Between(130, this.scene.scale.width);
+    const x = Phaser.Math.Between(130, this.scene.scale.width + 100);
     const meteor = this.scene.add.container(x, -30, this.drawMeteor());
     meteor.setSize(RADIUS * 2, RADIUS * 2);
     this.group.add(meteor);
