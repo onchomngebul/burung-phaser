@@ -15,6 +15,9 @@ export type Level = {
   name: string;
   target: number; // points to finish the level
   lives?: number; // optional: kosong = pakai DEFAULT_LIVES
+  speed: number; // kecepatan pipa dan tanah (px per detik)
+  maxPipeHeight: number; // pipa paling tinggi (px), minimal 100
+  meteors?: boolean; // optional: kosong = tidak ada meteor
   sky: number;
   background: Background;
   clouds: CloudColors;
@@ -27,6 +30,8 @@ export const LEVELS: Level[] = [
   {
     name: 'Hutan',
     target: 20,
+    speed: 150,
+    maxPipeHeight: 280,
     sky: 0x70c5ce,
     background: forest,
     clouds: { main: 0xf4fbfd, shade: 0xdceff4 },
@@ -34,17 +39,10 @@ export const LEVELS: Level[] = [
     pipes: { body: 0x3f9a4c, lip: 0x4fb05c },
   },
   {
-    name: 'Gunung',
-    target: 30,
-    sky: 0x8fbfe0,
-    background: mountain,
-    clouds: { main: 0xffffff, shade: 0xe3edf5 },
-    ground: { soil: 0xa59c92, top: 0xf3f8fb, stone: 0x8d857c, grass: 0x6f9a7c },
-    pipes: { body: 0x6a7f8f, lip: 0x8297a6 },
-  },
-  {
     name: 'Pantai',
-    target: 40,
+    target: 30,
+    speed: 170,
+    maxPipeHeight: 320,
     sky: 0x8adcee,
     background: beach,
     clouds: { main: 0xffffff, shade: 0xe2f5f9 },
@@ -53,7 +51,9 @@ export const LEVELS: Level[] = [
   },
   {
     name: 'Perkotaan',
-    target: 50,
+    target: 40,
+    speed: 190,
+    maxPipeHeight: 370,
     sky: 0xb9a9d6,
     background: city,
     clouds: { main: 0xefe6f5, shade: 0xdccfe8 },
@@ -61,8 +61,23 @@ export const LEVELS: Level[] = [
     pipes: { body: 0xa8603f, lip: 0xc27550 },
   },
   {
+    name: 'Gunung',
+    target: 50,
+    speed: 210,
+    maxPipeHeight: 340,
+    meteors: true,
+    sky: 0x8fbfe0,
+    background: mountain,
+    clouds: { main: 0xffffff, shade: 0xe3edf5 },
+    ground: { soil: 0xa59c92, top: 0xf3f8fb, stone: 0x8d857c, grass: 0x6f9a7c },
+    pipes: { body: 0x6a7f8f, lip: 0x8297a6 },
+  },
+  {
     name: 'Luar Angkasa',
     target: 60,
+    speed: 230,
+    maxPipeHeight: 370,
+    meteors: true,
     sky: 0x232a52,
     background: space,
     clouds: { main: 0x6a62a6, shade: 0x575090 },

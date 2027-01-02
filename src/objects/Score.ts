@@ -22,6 +22,10 @@ export class Score extends Phaser.GameObjects.Text {
     this.setText(`${this.value} / ${this.target}`);
   }
 
+  getValue() {
+    return this.value;
+  }
+
   isComplete() {
     return this.value >= this.target;
   }

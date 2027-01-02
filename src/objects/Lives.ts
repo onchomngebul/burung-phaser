@@ -9,10 +9,11 @@ export class Lives {
   private left: number;
   private hearts: Phaser.GameObjects.Graphics[];
 
-  constructor(scene: Phaser.Scene, x: number, y: number, total: number) {
-    this.left = total;
+  // left = total: default penuh, kecuali diisi angka lain.
+  constructor(scene: Phaser.Scene, x: number, y: number, total: number, left = total) {
+    this.left = left;
     this.hearts = Array.from({ length: total }, (_, i) =>
-      scene.add.graphics({ x: x + i * HEART_GAP, y }).setDepth(1),
+      scene.add.graphics({ x: x + i * HEART_GAP, y }).setDepth(2),
     );
     this.redraw();
   }
@@ -20,6 +21,10 @@ export class Lives {
   lose() {
     this.left -= 1;
     this.redraw();
+  }
+
+  getLeft() {
+    return this.left;
   }
 
   isEmpty() {

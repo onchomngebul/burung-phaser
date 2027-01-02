@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { CLOUD_FACTOR, GROUND_TOP } from '../config';
 import { DEFAULT_LIVES, LEVELS, type Level } from '../levels';
 import { Bird } from '../objects/Bird';
 import { Clouds } from '../objects/Clouds';
@@ -9,16 +10,12 @@ import { Meteors } from '../objects/Meteors';
 import { Pipes } from '../objects/Pipes';
 import { Scenery } from '../objects/Scenery';
 import { Score } from '../objects/Score';
+import { getShowHitbox, saveRecord } from '../save';
+import { Button } from '../ui/Button';
+import { fitToBrowser } from '../ui/fitToBrowser';
 
-const START_LEVEL = 1; // change to 2-5 to test a level (untuk uji coba)
 const NEXT_LEVEL_DELAY = 700; // jeda sebelum klik diterima (ms)
-
-const GAME_HEIGHT = 640;
-const GROUND_TOP = 590; // batas atas tanah
-const SCROLL_SPEED = -150; // kecepatan pipa dan tanah, minus = ke kiri
-const MIN_WIDTH = 360; // kalau jendela browser sangat sempit
 const BIRD_X = 0.2; // posisi burung: 20% dari lebar layar
-const CLOUD_FACTOR = 0.25; // paralaks awan: 25% dari kecepatan tanah
 
 // playing = main, dead = kalah, won = level selesai.
 type GameState = 'playing' | 'dead' | 'won';
@@ -31,7 +28,7 @@ export class GameScene extends Phaser.Scene {
   private bird!: Bird;
   private pipes!: Pipes;
   private eagles!: Eagles;
-  private meteors!: Meteors;
+  private meteors?: Meteors; // hanya ada di level tertentu
   private score!: Score;
   private lives!: Lives;
   private info!: Phaser.GameObjects.Text;
@@ -47,9 +44,9 @@ export class GameScene extends Phaser.Scene {
 
   // preload(): muat gambar/suara. Belum ada aset, jadi belum dipakai.
 
-  // init(): runs before create(). Menerima data dari scene.restart().
+  // init(): runs before create(). Menerima data dari scene.start() / restart().
   init(data: { levelIndex?: number }) {
-    this.levelIndex = data.levelIndex ?? START_LEVEL - 1;
+    this.levelIndex = data.levelIndex ?? 0;
     this.level = LEVELS[this.levelIndex];
   }
 
@@ -58,19 +55,21 @@ export class GameScene extends Phaser.Scene {
     console.log('create jalan');
     this.state = 'playing';
     this.canContinue = false;
-    this.fitToBrowser();
+    fitToBrowser(this);
+    if (getShowHitbox()) this.physics.world.createDebugGraphic();
     const { width } = this.scale;
     const { name, target, sky, background, clouds, ground, pipes } = this.level;
     this.cameras.main.setBackgroundColor(sky);
+    const scrollSpeed = -this.level.speed; // minus = ke kiri
 
     // Urutan dibuat = urutan gambar: yang pertama paling belakang.
-    this.scenery = new Scenery(this, GROUND_TOP, SCROLL_SPEED, background);
-    this.clouds = new Clouds(this, SCROLL_SPEED * CLOUD_FACTOR, clouds);
-    this.ground = new Ground(this, GROUND_TOP, SCROLL_SPEED, ground);
+    this.scenery = new Scenery(this, GROUND_TOP, scrollSpeed, background);
+    this.clouds = new Clouds(this, scrollSpeed * CLOUD_FACTOR, clouds);
+    this.ground = new Ground(this, GROUND_TOP, scrollSpeed, ground);
     this.bird = new Bird(this, width * BIRD_X, 300);
-    this.pipes = new Pipes(this, GROUND_TOP, SCROLL_SPEED, pipes);
+    this.pipes = new Pipes(this, GROUND_TOP, scrollSpeed, pipes, this.level.maxPipeHeight);
     this.eagles = new Eagles(this, this.bird);
-    this.meteors = new Meteors(this, GROUND_TOP);
+    this.meteors = this.level.meteors ? new Meteors(this, GROUND_TOP) : undefined;
     this.score = new Score(this, width / 2, 50, target);
 
     this.lives = new Lives(this, 28, 54, this.level.lives ?? DEFAULT_LIVES);
@@ -82,7 +81,7 @@ export class GameScene extends Phaser.Scene {
       .setDepth(1);
 
     this.info = this.add
-      .text(width / 2, 110, 'Tahan klik kiri / Spasi untuk naik\nKlik kanan untuk dash', {
+      .text(width / 2, 120, 'Tahan klik kiri / Spasi untuk naik\nKlik kanan untuk dash\nEsc untuk ke menu', {
         fontSize: '18px',
         color: '#ffffff',
         align: 'center',
@@ -97,21 +96,25 @@ export class GameScene extends Phaser.Scene {
     const hazards = [
       this.pipes.group,
       this.eagles.group,
-      this.meteors.group,
       this.clouds.lightning.group,
     ];
     this.physics.add.overlap(this.bird, hazards, () => this.hit());
 
-    // Meteor hancur kalau kena pipa.
-    this.physics.add.overlap(this.meteors.group, this.pipes.group, (meteor) => meteor.destroy());
+    if (this.meteors) {
+      this.physics.add.overlap(this.bird, this.meteors.group, () => this.hit());
+      // Meteor hancur kalau kena pipa.
+      this.physics.add.overlap(this.meteors.group, this.pipes.group, (meteor) => meteor.destroy());
+    }
 
     // Event: sekali saat mulai ditekan. Status "sedang ditahan" dicek di update().
     this.spaceKey = this.input.keyboard?.addKey('SPACE');
-    this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+    this.input.on('pointerdown', (pointer: Phaser.Input.Pointer, over: unknown[]) => {
+      if (over.length > 0) return; // the click is on a button (tombol Menu)
       if (pointer.button === 2) this.onDash(); // 2 = tombol kanan
       else this.onPress();
     });
     this.spaceKey?.on('down', () => this.onPress());
+    this.input.keyboard?.on('keydown-ESC', () => this.goToMenu());
   }
 
   // update(): jalan tiap frame (mirip Update() di Unity).
@@ -124,19 +127,12 @@ export class GameScene extends Phaser.Scene {
     this.scenery.update(delta);
     this.ground.update(delta);
     this.eagles.update();
-    this.meteors.update();
+    this.meteors?.update(); // ?. = lewati kalau tidak ada
     this.pipes.update();
     if (this.pipes.checkPassed(this.bird.x)) {
       this.score.increase();
       if (this.score.isComplete()) this.win();
     }
-  }
-
-  // Tinggi game tetap 640, lebarnya mengikuti bentuk jendela browser.
-  private fitToBrowser() {
-    const { width, height } = this.scale.parentSize;
-    const gameWidth = Math.round((GAME_HEIGHT * width) / height);
-    this.scale.setGameSize(Math.max(MIN_WIDTH, gameWidth), GAME_HEIGHT);
   }
 
   // Mirip Input.GetMouseButton(0) || Input.GetKey(KeyCode.Space).
@@ -150,9 +146,10 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     if (this.state === 'won') {
-      // % = setelah level terakhir, kembali ke level 1.
-      const next = (this.levelIndex + 1) % LEVELS.length;
-      if (this.canContinue) this.scene.restart({ levelIndex: next });
+      if (!this.canContinue) return;
+      const next = this.levelIndex + 1;
+      if (next < LEVELS.length) this.scene.restart({ levelIndex: next });
+      else this.scene.start('MenuScene'); // all levels done
       return;
     }
     this.info.setVisible(false); // petunjuk hilang setelah mulai main
@@ -169,9 +166,9 @@ export class GameScene extends Phaser.Scene {
 
     const isLast = this.levelIndex === LEVELS.length - 1;
     const message = isLast
-      ? 'Tamat! Semua level selesai!\nKlik untuk main lagi dari level 1'
+      ? 'Tamat! Semua level selesai!\nKlik untuk kembali ke menu'
       : `Level ${this.levelIndex + 1} selesai!\nKlik untuk lanjut ke ${LEVELS[this.levelIndex + 1].name}`;
-    this.info.setText(message).setVisible(true);
+    this.showResult(message);
 
     // Short wait, supaya pesannya tidak terlewat karena klik terakhir.
     this.time.delayedCall(NEXT_LEVEL_DELAY, () => (this.canContinue = true));
@@ -196,8 +193,25 @@ export class GameScene extends Phaser.Scene {
     this.bird.stop();
     this.pipes.stop();
     this.eagles.stop();
-    this.meteors.stop();
+    this.meteors?.stop();
     this.clouds.lightning.stop();
-    this.info.setText('Nyawa habis!\nKlik untuk ulang level ini').setVisible(true);
+    this.showResult('Nyawa habis!\nKlik untuk ulang level ini');
+  }
+
+  // End of a level: simpan rekor, tampilkan pesan dan tombol Menu.
+  private showResult(message: string) {
+    const isNewRecord = this.saveResult();
+    this.info.setText(isNewRecord ? `${message}\nRekor baru!` : message).setVisible(true);
+    new Button(this, this.scale.width / 2, 210, 'Menu', () => this.goToMenu(), 160);
+  }
+
+  private saveResult() {
+    const hearts = this.state === 'won' ? this.lives.getLeft() : 0;
+    return saveRecord(this.levelIndex, this.score.getValue(), hearts);
+  }
+
+  private goToMenu() {
+    if (this.state === 'playing') this.saveResult(); // keluar di tengah level
+    this.scene.start('MenuScene');
   }
 }
