@@ -1,6 +1,8 @@
 import * as Phaser from 'phaser';
+import type { CloudColors } from '../levels';
 import { Lightning } from './Lightning';
 
+const STORM_COLORS: CloudColors = { main: 0x5d6675, shade: 0x4a5261 };
 const STORM_CHANCE = 0.1; // 10% awan baru jadi awan petir
 const STRIKE_INTERVAL = 2000; // jeda antar sambaran (ms)
 const WARNING_TIME = 500; // awan berkedip dulu sebelum menyambar (ms)
@@ -22,6 +24,7 @@ export class Clouds {
   constructor(
     private scene: Phaser.Scene,
     private speed: number,
+    private colors: CloudColors,
   ) {
     this.lightning = new Lightning(scene, speed);
 
@@ -77,13 +80,14 @@ export class Clouds {
   }
 
   private drawCloud(g: Phaser.GameObjects.Graphics, isStorm: boolean) {
+    const { main, shade } = isStorm ? STORM_COLORS : this.colors;
     g.clear();
-    g.fillStyle(isStorm ? 0x5d6675 : 0xf4fbfd);
+    g.fillStyle(main);
     g.fillCircle(-18, 2, 13);
     g.fillCircle(2, -5, 18);
     g.fillCircle(22, 3, 12);
     g.fillRoundedRect(-38, 0, 76, 16, 8);
     // Perut awan sedikit lebih gelap.
-    g.fillStyle(isStorm ? 0x4a5261 : 0xdceff4).fillRoundedRect(-38, 9, 76, 7, 3.5);
+    g.fillStyle(shade).fillRoundedRect(-38, 9, 76, 7, 3.5);
   }
 }

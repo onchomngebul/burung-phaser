@@ -52,13 +52,13 @@ export class Eagles {
   // Menghadap kiri.
   private drawEagle() {
     const g = this.scene.add.graphics();
-    g.fillStyle(0x4a3628).fillTriangle(-6, -2, 12, -2, 20, -22); // sayap belakang
-    g.fillStyle(0x6b4e37).fillEllipse(0, 0, 50, 15); // badan
+    g.fillStyle(0x73543a).fillTriangle(-6, -2, 12, -2, 20, -22); // sayap belakang
+    g.fillStyle(0x94704e).fillEllipse(0, 0, 50, 15); // badan
     g.fillTriangle(18, 0, 36, -6, 34, 7); // ekor
     g.fillStyle(0xf5f0e6).fillEllipse(-20, -2, 18, 12); // kepala
     g.fillStyle(0xf2b134).fillTriangle(-27, -4, -37, 2, -27, 3); // paruh
     g.fillStyle(0x222222).fillCircle(-22, -3, 1.8); // mata
-    g.fillStyle(0x4a3628).fillTriangle(-8, 0, 12, 0, 26, 17); // sayap depan
+    g.fillStyle(0x73543a).fillTriangle(-8, 0, 12, 0, 26, 17); // sayap depan
     return g;
   }
 }

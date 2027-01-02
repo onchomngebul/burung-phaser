@@ -8,6 +8,10 @@ const DASH_SPEED = 700;
 const DASH_TIME = 250; // lama melesat (ms)
 const RETURN_SPEED = -120; // mundur pelan ke posisi awal setelah dash
 
+const SAFE_TIME = 2000; // kebal setelah kena rintangan (ms)
+const BLINK_TIME = 100; // kecepatan kedip saat kebal (ms)
+const BOUNCE_SPEED = -320; // pantulan dari tanah
+
 const HITBOX_WIDTH = 40;
 const HITBOX_HEIGHT = 16;
 
@@ -16,6 +20,7 @@ export class Bird extends Phaser.GameObjects.Container {
   declare body: Phaser.Physics.Arcade.Body;
   private homeX: number; // posisi normal burung di layar
   private dashLeft = 0; // sisa waktu dash (ms)
+  private safeLeft = 0; // sisa waktu kebal (ms)
   private smoke: Smoke;
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
@@ -40,8 +45,23 @@ export class Bird extends Phaser.GameObjects.Container {
     this.smoke.start();
   }
 
+  isSafe() {
+    return this.safeLeft > 0;
+  }
+
+  // Lost one life: kebal sebentar supaya tidak langsung kena lagi.
+  hurt() {
+    this.safeLeft = SAFE_TIME;
+  }
+
+  bounce() {
+    this.body.setVelocityY(BOUNCE_SPEED);
+  }
+
   // Dipanggil saat kalah: batalkan dash, biarkan burung jatuh.
   stop() {
+    this.safeLeft = 0;
+    this.setAlpha(1);
     this.endDash();
     this.body.setVelocityX(0);
     this.body.setAccelerationY(0);
@@ -49,6 +69,8 @@ export class Bird extends Phaser.GameObjects.Container {
 
   // isHolding = tombol sedang ditahan. Mirip AddForce selama Input.GetKey().
   fly(isHolding: boolean, delta: number) {
+    this.updateSafeTime(delta);
+
     if (this.dashLeft > 0) {
       this.dashLeft -= delta;
       this.body.setAccelerationY(0);
@@ -75,6 +97,13 @@ export class Bird extends Phaser.GameObjects.Container {
       this.y = HITBOX_HEIGHT;
       this.body.setVelocityY(0);
     }
+  }
+
+  // Berkedip selama masih kebal.
+  private updateSafeTime(delta: number) {
+    this.safeLeft = Math.max(0, this.safeLeft - delta);
+    const isDim = Math.floor(this.safeLeft / BLINK_TIME) % 2 === 1;
+    this.setAlpha(isDim ? 0.35 : 1);
   }
 
   private endDash() {

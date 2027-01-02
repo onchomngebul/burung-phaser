@@ -4,8 +4,13 @@ import * as Phaser from 'phaser';
 export class Score extends Phaser.GameObjects.Text {
   private value = 0;
 
-  constructor(scene: Phaser.Scene, x: number, y: number) {
-    super(scene, x, y, '0', { fontSize: '40px', color: '#ffffff' });
+  constructor(
+    scene: Phaser.Scene,
+    x: number,
+    y: number,
+    private target: number, // points to finish the level
+  ) {
+    super(scene, x, y, `0 / ${target}`, { fontSize: '40px', color: '#ffffff' });
     scene.add.existing(this);
     this.setOrigin(0.5);
     this.setShadow(2, 2, '#00000055', 2); // tetap terbaca di atas awan
@@ -14,6 +19,10 @@ export class Score extends Phaser.GameObjects.Text {
 
   increase() {
     this.value += 1;
-    this.setText(String(this.value));
+    this.setText(`${this.value} / ${this.target}`);
+  }
+
+  isComplete() {
+    return this.value >= this.target;
   }
 }

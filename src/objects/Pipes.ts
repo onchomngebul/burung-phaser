@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import type { PipeColors } from '../levels';
 import { Tentacle } from './Tentacle';
 
 const PIPE_INTERVAL = 1500; // jeda antar pipa (ms)
@@ -29,6 +30,7 @@ export class Pipes {
     private scene: Phaser.Scene,
     private groundTop: number,
     speed: number,
+    private colors: PipeColors,
   ) {
     // Semua isi group: tanpa gravitasi, otomatis jalan ke kiri.
     this.group = scene.physics.add.group({ allowGravity: false, velocityX: speed });
@@ -103,9 +105,9 @@ export class Pipes {
     const top = -height / 2;
     const bodyWidth = PIPE_WIDTH - 8;
 
-    g.fillStyle(0x3f9a4c).fillRect(-bodyWidth / 2, top, bodyWidth, height);
+    g.fillStyle(this.colors.body).fillRect(-bodyWidth / 2, top, bodyWidth, height);
     g.fillStyle(0x000000, 0.12).fillRect(bodyWidth / 2 - 14, top, 14, height);
-    g.fillStyle(0x4fb05c).fillRect(-PIPE_WIDTH / 2, top, PIPE_WIDTH, LIP_HEIGHT);
+    g.fillStyle(this.colors.lip).fillRect(-PIPE_WIDTH / 2, top, PIPE_WIDTH, LIP_HEIGHT);
     g.fillStyle(0x000000, 0.12).fillRect(PIPE_WIDTH / 2 - 16, top, 16, LIP_HEIGHT);
     return g;
   }
