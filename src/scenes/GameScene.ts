@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
 import { CLOUD_FACTOR, GROUND_TOP } from '../config';
 import { DEFAULT_LIVES, LEVELS, type Level } from '../levels';
+import { Asteroids } from '../objects/Asteroids';
 import { Bird } from '../objects/Bird';
 import { Clouds } from '../objects/Clouds';
 import { Eagles } from '../objects/Eagles';
@@ -22,7 +23,8 @@ type GameState = 'playing' | 'dead' | 'won';
 
 // GameScene cuma mengatur (mirip GameManager). Detail tiap object ada di src/objects/.
 export class GameScene extends Phaser.Scene {
-  private clouds!: Clouds;
+  private clouds?: Clouds;
+  private asteroids?: Asteroids;
   private scenery!: Scenery;
   private ground!: Ground;
   private bird!: Bird;
@@ -58,13 +60,20 @@ export class GameScene extends Phaser.Scene {
     fitToBrowser(this);
     if (getShowHitbox()) this.physics.world.createDebugGraphic();
     const { width } = this.scale;
-    const { name, target, sky, background, clouds, ground, pipes } = this.level;
+    const { name, target, sky, background, clouds, stormClouds, ground, pipes, stormChance } =
+      this.level;
     this.cameras.main.setBackgroundColor(sky);
     const scrollSpeed = -this.level.speed; // minus = ke kiri
 
     // Urutan dibuat = urutan gambar: yang pertama paling belakang.
     this.scenery = new Scenery(this, GROUND_TOP, scrollSpeed, background);
-    this.clouds = new Clouds(this, scrollSpeed * CLOUD_FACTOR, clouds);
+    const cloudSpeed = scrollSpeed * CLOUD_FACTOR;
+    this.clouds = clouds
+      ? new Clouds(this, cloudSpeed, clouds, stormChance, stormClouds)
+      : undefined;
+    this.asteroids = this.level.asteroids
+      ? new Asteroids(this, cloudSpeed, stormChance)
+      : undefined;
     this.ground = new Ground(this, GROUND_TOP, scrollSpeed, ground);
     this.bird = new Bird(this, width * BIRD_X, 300);
     this.pipes = new Pipes(this, GROUND_TOP, scrollSpeed, pipes, this.level.maxPipeHeight);
@@ -93,12 +102,12 @@ export class GameScene extends Phaser.Scene {
 
     // collider = menahan (OnCollisionEnter2D), overlap = trigger (OnTriggerEnter2D).
     this.physics.add.collider(this.bird, this.ground, () => this.hitGround());
-    const hazards = [
-      this.pipes.group,
-      this.eagles.group,
-      this.clouds.lightning.group,
-    ];
+    const hazards = [this.pipes.group, this.eagles.group];
     this.physics.add.overlap(this.bird, hazards, () => this.hit());
+
+    // ?? = pakai yang kanan kalau yang kiri tidak ada (sama seperti di C#).
+    const lightning = (this.clouds ?? this.asteroids)?.lightning;
+    if (lightning) this.physics.add.overlap(this.bird, lightning.group, () => this.hit());
 
     if (this.meteors) {
       this.physics.add.overlap(this.bird, this.meteors.group, () => this.hit());
@@ -123,11 +132,12 @@ export class GameScene extends Phaser.Scene {
     if (this.state !== 'playing') return; // dunia berhenti
 
     this.bird.fly(this.isHolding(), delta);
-    this.clouds.update(delta);
+    this.clouds?.update(delta); // ?. = lewati kalau tidak ada
+    this.asteroids?.update(delta);
     this.scenery.update(delta);
     this.ground.update(delta);
     this.eagles.update();
-    this.meteors?.update(); // ?. = lewati kalau tidak ada
+    this.meteors?.update();
     this.pipes.update();
     if (this.pipes.checkPassed(this.bird.x)) {
       this.score.increase();
@@ -194,7 +204,8 @@ export class GameScene extends Phaser.Scene {
     this.pipes.stop();
     this.eagles.stop();
     this.meteors?.stop();
-    this.clouds.lightning.stop();
+    this.clouds?.lightning.stop();
+    this.asteroids?.lightning.stop();
     this.showResult('Nyawa habis!\nKlik untuk ulang level ini');
   }
 

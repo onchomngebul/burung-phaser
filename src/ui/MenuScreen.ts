@@ -11,7 +11,7 @@ import { fitToBrowser, getBrowserWidth } from './fitToBrowser';
 // abstract = tidak dipakai langsung, harus diturunkan (sama seperti di C#).
 export abstract class MenuScreen extends Phaser.Scene {
   protected abstract readonly title: string;
-  private clouds!: Clouds;
+  private clouds?: Clouds;
   private scenery!: Scenery;
   private ground!: Ground;
 
@@ -21,11 +21,13 @@ export abstract class MenuScreen extends Phaser.Scene {
   create() {
     fitToBrowser(this);
     const centerX = this.scale.width / 2;
-    const { speed, sky, background, clouds, ground } = LEVELS[0];
+    const { speed, stormChance, sky, background, clouds, ground } = LEVELS[0];
     this.cameras.main.setBackgroundColor(sky);
     const scrollSpeed = -speed; // minus = ke kiri
     this.scenery = new Scenery(this, GROUND_TOP, scrollSpeed, background);
-    this.clouds = new Clouds(this, scrollSpeed * CLOUD_FACTOR, clouds);
+    this.clouds = clouds
+      ? new Clouds(this, scrollSpeed * CLOUD_FACTOR, clouds, stormChance)
+      : undefined;
     this.ground = new Ground(this, GROUND_TOP, scrollSpeed, ground);
 
     this.addText(centerX, 90, this.title, 44);
@@ -40,7 +42,7 @@ export abstract class MenuScreen extends Phaser.Scene {
   }
 
   update(_time: number, delta: number) {
-    this.clouds.update(delta);
+    this.clouds?.update(delta);
     this.scenery.update(delta);
     this.ground.update(delta);
   }

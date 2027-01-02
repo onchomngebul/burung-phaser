@@ -3,6 +3,16 @@ import * as Phaser from 'phaser';
 const BOLT_LENGTH = 100;
 const BOLT_WIDTH = 14;
 const BOLT_TIME = 350; // lama petir menyala (ms)
+const STRIKE_INTERVAL = 2000; // jeda antar sambaran (ms)
+const WARNING_TIME = 500; // berkedip dulu sebelum menyambar (ms)
+const BLINK_TIME = 80;
+
+// Something that can strike: awan petir atau asteroid petir.
+export type StormSource = {
+  shape: Phaser.GameObjects.Graphics;
+  isStorm: boolean;
+  strikeIn: number; // sisa waktu sampai sambaran berikutnya (ms)
+};
 
 // Sambaran petir: menyala sebentar lalu hilang.
 export class Lightning {
@@ -15,8 +25,31 @@ export class Lightning {
     this.group = scene.physics.add.group({ allowGravity: false, velocityX: speed });
   }
 
-  // x, y = titik awal petir (perut awan).
-  strike(x: number, y: number) {
+  // New source from the right: undi jadi petir atau biasa.
+  roll(source: StormSource, chance: number) {
+    source.isStorm = Math.random() < chance;
+    source.strikeIn = STRIKE_INTERVAL;
+    source.shape.setAlpha(1);
+  }
+
+  // offsetY = jarak dari tengah gambar ke titik awal petir.
+  charge(source: StormSource, offsetY: number, delta: number) {
+    source.strikeIn -= delta;
+
+    // Berkedip sebagai peringatan.
+    const isWarning = source.strikeIn < WARNING_TIME;
+    const isDim = isWarning && Math.floor(source.strikeIn / BLINK_TIME) % 2 === 0;
+    source.shape.setAlpha(isDim ? 0.5 : 1);
+
+    if (source.strikeIn <= 0) {
+      this.strike(source.shape.x, source.shape.y + offsetY);
+      source.strikeIn = STRIKE_INTERVAL;
+      source.shape.setAlpha(1);
+    }
+  }
+
+  // x, y = titik awal petir.
+  private strike(x: number, y: number) {
     const bolt = this.scene.add.container(x, y + BOLT_LENGTH / 2, this.drawBolt());
     bolt.setSize(BOLT_WIDTH, BOLT_LENGTH);
     this.group.add(bolt);
