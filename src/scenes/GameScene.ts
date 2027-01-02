@@ -10,7 +10,7 @@ import { Pipes } from '../objects/Pipes';
 import { Scenery } from '../objects/Scenery';
 import { Score } from '../objects/Score';
 
-const START_LEVEL = 5; // change to 2-5 to test a level (untuk uji coba)
+const START_LEVEL = 1; // change to 2-5 to test a level (untuk uji coba)
 const NEXT_LEVEL_DELAY = 700; // jeda sebelum klik diterima (ms)
 
 const GAME_HEIGHT = 640;
