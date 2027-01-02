@@ -4,6 +4,8 @@ import { DEFAULT_LIVES, LEVELS, type Level } from '../levels';
 import { Asteroids } from '../objects/Asteroids';
 import { Bird } from '../objects/Bird';
 import { Clouds } from '../objects/Clouds';
+import { CoinCounter } from '../objects/CoinCounter';
+import { Coins } from '../objects/Coins';
 import { Eagles } from '../objects/Eagles';
 import { Ground } from '../objects/Ground';
 import { Lives } from '../objects/Lives';
@@ -29,6 +31,8 @@ export class GameScene extends Phaser.Scene {
   private ground!: Ground;
   private bird!: Bird;
   private pipes!: Pipes;
+  private coins!: Coins;
+  private coinCounter!: CoinCounter;
   private eagles!: Eagles;
   private meteors?: Meteors; // hanya ada di level tertentu
   private score!: Score;
@@ -76,12 +80,21 @@ export class GameScene extends Phaser.Scene {
       : undefined;
     this.ground = new Ground(this, GROUND_TOP, scrollSpeed, ground);
     this.bird = new Bird(this, width * BIRD_X, 300);
-    this.pipes = new Pipes(this, GROUND_TOP, scrollSpeed, pipes, this.level.maxPipeHeight);
+    this.coins = new Coins(this, scrollSpeed); // sebelum Pipes, karena Pipes menaruh koin
+    this.pipes = new Pipes(
+      this,
+      GROUND_TOP,
+      scrollSpeed,
+      pipes,
+      this.level.maxPipeHeight,
+      this.coins,
+    );
     this.eagles = new Eagles(this, this.bird);
     this.meteors = this.level.meteors ? new Meteors(this, GROUND_TOP) : undefined;
     this.score = new Score(this, width / 2, 50, target);
 
     this.lives = new Lives(this, 28, 54, this.level.lives ?? DEFAULT_LIVES);
+    this.coinCounter = new CoinCounter(this, 28, 84);
 
     const levelTitle = `Level ${this.levelIndex + 1}: ${name}`;
     this.add
@@ -104,6 +117,12 @@ export class GameScene extends Phaser.Scene {
     this.physics.add.collider(this.bird, this.ground, () => this.hitGround());
     const hazards = [this.pipes.group, this.eagles.group];
     this.physics.add.overlap(this.bird, hazards, () => this.hit());
+
+    this.physics.add.overlap(this.bird, this.coins.group, (_bird, coin) => {
+      if (this.state !== 'playing') return;
+      coin.destroy();
+      this.coinCounter.increase();
+    });
 
     // ?? = pakai yang kanan kalau yang kiri tidak ada (sama seperti di C#).
     const lightning = (this.clouds ?? this.asteroids)?.lightning;
@@ -139,6 +158,7 @@ export class GameScene extends Phaser.Scene {
     this.eagles.update();
     this.meteors?.update();
     this.pipes.update();
+    this.coins.update();
     if (this.pipes.checkPassed(this.bird.x)) {
       this.score.increase();
       if (this.score.isComplete()) this.win();
@@ -202,6 +222,7 @@ export class GameScene extends Phaser.Scene {
 
     this.bird.stop();
     this.pipes.stop();
+    this.coins.stop();
     this.eagles.stop();
     this.meteors?.stop();
     this.clouds?.lightning.stop();

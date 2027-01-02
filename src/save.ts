@@ -8,6 +8,7 @@ export type LevelRecord = { points: number; hearts: number };
 type SaveData = {
   records: LevelRecord[];
   showHitbox: boolean;
+  coins: number; // untuk upgrade, terpisah dari skor
 };
 
 // localStorage = penyimpanan di browser, mirip PlayerPrefs di Unity.
@@ -21,6 +22,7 @@ function load(): SaveData {
   return {
     records: LEVELS.map((_, i) => saved.records?.[i] ?? { points: 0, hearts: 0 }),
     showHitbox: saved.showHitbox ?? false,
+    coins: saved.coins ?? 0,
   };
 }
 
@@ -49,6 +51,18 @@ export function saveRecord(levelIndex: number, points: number, hearts: number) {
 
 export function clearRecords() {
   store({ ...load(), records: [] });
+}
+
+export function getCoins() {
+  return load().coins;
+}
+
+// Returns the new total.
+export function addCoin() {
+  const data = load();
+  data.coins += 1;
+  store(data);
+  return data.coins;
 }
 
 export function getShowHitbox() {

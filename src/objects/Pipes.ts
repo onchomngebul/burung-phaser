@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
 import type { PipeColors } from '../levels';
+import type { Coins } from './Coins';
 import { Tentacle } from './Tentacle';
 
 const PIPE_DISTANCE = 225; // jarak antar pipa (px), sama di semua level
@@ -31,6 +32,7 @@ export class Pipes {
     speed: number,
     private colors: PipeColors,
     private maxHeight: number,
+    private coins: Coins,
   ) {
     // Semua isi group: tanpa gravitasi, otomatis jalan ke kiri.
     this.group = scene.physics.add.group({ allowGravity: false, velocityX: speed });
@@ -91,6 +93,7 @@ export class Pipes {
       tentacle = new Tentacle(this.scene, x, top);
       this.group.add(tentacle);
     }
+    this.coins.trySpawn(x, top); // setelah tentakel, supaya koin terlihat di depannya
 
     const shape = this.scene.add.container(x, top + height / 2, this.drawPipe(height));
     shape.setSize(PIPE_WIDTH, height); // ukuran hitbox

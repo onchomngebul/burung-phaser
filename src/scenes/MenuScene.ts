@@ -1,4 +1,5 @@
 import { GAME_TITLE } from '../config';
+import { CoinCounter } from '../objects/CoinCounter';
 import { Button } from '../ui/Button';
 import { MenuScreen } from '../ui/MenuScreen';
 
@@ -14,6 +15,7 @@ export class MenuScene extends MenuScreen {
   }
 
   protected build(centerX: number) {
+    new CoinCounter(this, 28, 30);
     const items = [
       { text: 'Start', open: () => this.scene.start('GameScene', { levelIndex: 0 }) },
       { text: 'Select Level', open: () => this.scene.start('LevelSelectScene') },
