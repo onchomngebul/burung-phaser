@@ -1,6 +1,13 @@
 import * as Phaser from 'phaser';
 import { CLOUD_FACTOR, GROUND_TOP } from '../config';
-import { DEFAULT_LIVES, LEVELS, type Level } from '../levels';
+import {
+  DEFAULT_LIVES,
+  getStage,
+  getStageName,
+  LEVELS,
+  STAGES_PER_LEVEL,
+  type Level,
+} from '../levels';
 import { Asteroids } from '../objects/Asteroids';
 import { Bird } from '../objects/Bird';
 import { Clouds } from '../objects/Clouds';
@@ -42,6 +49,7 @@ export class GameScene extends Phaser.Scene {
   private state: GameState = 'playing';
   private canContinue = false; // won: boleh klik lanjut?
   private levelIndex = 0; // mulai dari 0, seperti index array
+  private stageIndex = 0;
   private level!: Level;
 
   constructor() {
@@ -51,8 +59,9 @@ export class GameScene extends Phaser.Scene {
   // preload(): muat gambar/suara. Belum ada aset, jadi belum dipakai.
 
   // init(): runs before create(). Menerima data dari scene.start() / restart().
-  init(data: { levelIndex?: number }) {
+  init(data: { levelIndex?: number; stageIndex?: number }) {
     this.levelIndex = data.levelIndex ?? 0;
+    this.stageIndex = data.stageIndex ?? 0;
     this.level = LEVELS[this.levelIndex];
   }
 
@@ -64,10 +73,11 @@ export class GameScene extends Phaser.Scene {
     fitToBrowser(this);
     if (getShowHitbox()) this.physics.world.createDebugGraphic();
     const { width } = this.scale;
-    const { name, target, sky, background, clouds, stormClouds, ground, pipes, stormChance } =
+    const { target, speed } = getStage(this.levelIndex, this.stageIndex);
+    const { name, sky, background, clouds, stormClouds, ground, pipes, stormChance } =
       this.level;
     this.cameras.main.setBackgroundColor(sky);
-    const scrollSpeed = -this.level.speed; // minus = ke kiri
+    const scrollSpeed = -speed; // minus = ke kiri
 
     // Urutan dibuat = urutan gambar: yang pertama paling belakang.
     this.scenery = new Scenery(this, GROUND_TOP, scrollSpeed, background);
@@ -96,7 +106,7 @@ export class GameScene extends Phaser.Scene {
     this.lives = new Lives(this, 28, 54, this.level.lives ?? DEFAULT_LIVES);
     this.coinCounter = new CoinCounter(this, 28, 84);
 
-    const levelTitle = `Level ${this.levelIndex + 1}: ${name}`;
+    const levelTitle = `Stage ${getStageName(this.levelIndex, this.stageIndex)}: ${name}`;
     this.add
       .text(16, 16, levelTitle, { fontSize: '18px', color: '#ffffff' })
       .setShadow(1, 1, '#00000099', 3)
@@ -172,13 +182,14 @@ export class GameScene extends Phaser.Scene {
 
   private onPress() {
     if (this.state === 'dead') {
-      this.scene.restart({ levelIndex: this.levelIndex }); // ulang level yang sama
+      // Ulang stage yang sama.
+      this.scene.restart({ levelIndex: this.levelIndex, stageIndex: this.stageIndex });
       return;
     }
     if (this.state === 'won') {
       if (!this.canContinue) return;
-      const next = this.levelIndex + 1;
-      if (next < LEVELS.length) this.scene.restart({ levelIndex: next });
+      const next = this.getNextStage();
+      if (next) this.scene.restart(next);
       else this.scene.start('MenuScene'); // all levels done
       return;
     }
@@ -189,16 +200,28 @@ export class GameScene extends Phaser.Scene {
     if (this.state === 'playing') this.bird.dash();
   }
 
+  // After stage 5: stage 1 di level berikutnya. undefined = semua sudah selesai.
+  private getNextStage() {
+    const { levelIndex, stageIndex } = this;
+    if (stageIndex + 1 < STAGES_PER_LEVEL) return { levelIndex, stageIndex: stageIndex + 1 };
+    if (levelIndex + 1 < LEVELS.length) return { levelIndex: levelIndex + 1, stageIndex: 0 };
+    return undefined;
+  }
+
+  private getWinMessage() {
+    const next = this.getNextStage();
+    if (!next) return 'Tamat! Semua level selesai!\nKlik untuk kembali ke menu';
+    const stage = getStageName(this.levelIndex, this.stageIndex);
+    const nextStage = getStageName(next.levelIndex, next.stageIndex);
+    return `Stage ${stage} selesai!\nKlik untuk lanjut ke ${nextStage} ${LEVELS[next.levelIndex].name}`;
+  }
+
   private win() {
     this.state = 'won';
     this.physics.pause(); // semua berhenti, burung tidak bisa kalah lagi
     this.bird.stop();
 
-    const isLast = this.levelIndex === LEVELS.length - 1;
-    const message = isLast
-      ? 'Tamat! Semua level selesai!\nKlik untuk kembali ke menu'
-      : `Level ${this.levelIndex + 1} selesai!\nKlik untuk lanjut ke ${LEVELS[this.levelIndex + 1].name}`;
-    this.showResult(message);
+    this.showResult(this.getWinMessage());
 
     // Short wait, supaya pesannya tidak terlewat karena klik terakhir.
     this.time.delayedCall(NEXT_LEVEL_DELAY, () => (this.canContinue = true));
@@ -227,7 +250,7 @@ export class GameScene extends Phaser.Scene {
     this.meteors?.stop();
     this.clouds?.lightning.stop();
     this.asteroids?.lightning.stop();
-    this.showResult('Nyawa habis!\nKlik untuk ulang level ini');
+    this.showResult('Nyawa habis!\nKlik untuk ulang stage ini');
   }
 
   // End of a level: simpan rekor, tampilkan pesan dan tombol Menu.
@@ -239,7 +262,7 @@ export class GameScene extends Phaser.Scene {
 
   private saveResult() {
     const hearts = this.state === 'won' ? this.lives.getLeft() : 0;
-    return saveRecord(this.levelIndex, this.score.getValue(), hearts);
+    return saveRecord(this.levelIndex, this.stageIndex, this.score.getValue(), hearts);
   }
 
   private goToMenu() {

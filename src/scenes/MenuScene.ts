@@ -17,7 +17,7 @@ export class MenuScene extends MenuScreen {
   protected build(centerX: number) {
     new CoinCounter(this, 28, 30);
     const items = [
-      { text: 'Start', open: () => this.scene.start('GameScene', { levelIndex: 0 }) },
+      { text: 'Start', open: () => this.scene.start('GameScene', { levelIndex: 0, stageIndex: 0 }) },
       { text: 'Select Level', open: () => this.scene.start('LevelSelectScene') },
       { text: 'Options', open: () => this.scene.start('OptionsScene') },
       { text: 'High Score', open: () => this.scene.start('HighScoreScene') },

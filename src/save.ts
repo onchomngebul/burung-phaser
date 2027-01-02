@@ -1,12 +1,12 @@
-import { LEVELS } from './levels';
+import { LEVELS, STAGES_PER_LEVEL } from './levels';
 
 const SAVE_KEY = 'buch-bird';
 
-// Best result of one level. hearts = sisa nyawa saat level selesai.
-export type LevelRecord = { points: number; hearts: number };
+// Best result of one stage. hearts = sisa nyawa saat stage selesai.
+export type StageRecord = { points: number; hearts: number };
 
 type SaveData = {
-  records: LevelRecord[];
+  records: StageRecord[][]; // records[level][stage], array 2 dimensi
   showHitbox: boolean;
   coins: number; // untuk upgrade, terpisah dari skor
 };
@@ -20,10 +20,16 @@ function load(): SaveData {
     // Broken or blocked storage: pakai data kosong.
   }
   return {
-    records: LEVELS.map((_, i) => saved.records?.[i] ?? { points: 0, hearts: 0 }),
+    records: LEVELS.map((_, i) => readStages(saved.records?.[i])),
     showHitbox: saved.showHitbox ?? false,
     coins: saved.coins ?? 0,
   };
+}
+
+// Old saves had one record per level: pakai itu sebagai rekor stage 1.
+function readStages(saved: StageRecord[] | StageRecord | undefined) {
+  const stages = Array.isArray(saved) ? saved : [saved];
+  return Array.from({ length: STAGES_PER_LEVEL }, (_, i) => stages[i] ?? { points: 0, hearts: 0 });
 }
 
 function store(data: SaveData) {
@@ -39,12 +45,17 @@ export function getRecords() {
 }
 
 // Save only if it is better: poin dulu, lalu sisa nyawa.
-export function saveRecord(levelIndex: number, points: number, hearts: number) {
+export function saveRecord(
+  levelIndex: number,
+  stageIndex: number,
+  points: number,
+  hearts: number,
+) {
   const data = load();
-  const best = data.records[levelIndex];
+  const best = data.records[levelIndex][stageIndex];
   const isBetter = points > best.points || (points === best.points && hearts > best.hearts);
   if (!isBetter) return false;
-  data.records[levelIndex] = { points, hearts };
+  data.records[levelIndex][stageIndex] = { points, hearts };
   store(data);
   return true;
 }

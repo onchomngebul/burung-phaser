@@ -1,13 +1,16 @@
-import { DEFAULT_LIVES, LEVELS } from '../levels';
-import { Lives } from '../objects/Lives';
+import { getStage, LEVELS } from '../levels';
 import { getRecords } from '../save';
 import { MenuScreen } from '../ui/MenuScreen';
 
 const PANEL_WIDTH = 350;
-const FIRST_ROW_Y = 200;
-const ROW_GAP = 56;
+const HEADER_Y = 172;
+const FIRST_ROW_Y = 220;
+const ROW_GAP = 52;
+const FIRST_COLUMN_X = -2; // kolom stage 1, dihitung dari tengah layar
+const COLUMN_GAP = 38;
+const DONE_COLOR = '#ffd23f';
 
-// Best result of every level: poin dan sisa nyawa.
+// Best points of every stage: baris = level, kolom = stage.
 export class HighScoreScene extends MenuScreen {
   protected readonly title = 'HIGH SCORE';
 
@@ -16,18 +19,22 @@ export class HighScoreScene extends MenuScreen {
   }
 
   protected build(centerX: number) {
-    this.addPanel(centerX, FIRST_ROW_Y + ROW_GAP * 2, PANEL_WIDTH, ROW_GAP * 5 + 20);
+    this.addPanel(centerX, 315, PANEL_WIDTH, 350);
+    const left = centerX - PANEL_WIDTH / 2 + 14;
+    const columnX = (stage: number) => centerX + FIRST_COLUMN_X + stage * COLUMN_GAP;
 
-    const left = centerX - PANEL_WIDTH / 2 + 18;
-    getRecords().forEach(({ points, hearts }, i) => {
-      const { name, target, lives = DEFAULT_LIVES } = LEVELS[i];
-      const y = FIRST_ROW_Y + i * ROW_GAP;
-      this.addText(left, y, `${i + 1}. ${name}`, 17).setOrigin(0, 0.5);
-      this.addText(centerX + 48, y, `${points}/${target}`, 17);
+    this.addText(left, HEADER_Y, 'Stage', 15).setOrigin(0, 0.5);
+    getRecords().forEach((stages, level) => {
+      const y = FIRST_ROW_Y + level * ROW_GAP;
+      this.addText(left, y, `${level + 1}. ${LEVELS[level].name}`, 15).setOrigin(0, 0.5);
 
-      // Same hearts as in the game: Lives dipakai ulang di sini.
-      new Lives(this, centerX + 98, y, lives, hearts);
+      stages.forEach(({ points }, stage) => {
+        if (level === 0) this.addText(columnX(stage), HEADER_Y, `${stage + 1}`, 15);
+        const text = this.addText(columnX(stage), y, `${points}`, 15);
+        if (points >= getStage(level, stage).target) text.setColor(DONE_COLOR);
+      });
     });
+    this.addText(centerX, 472, 'Kuning = stage selesai', 13);
     this.addBack(centerX);
   }
 }

@@ -66,8 +66,8 @@ export abstract class MenuScreen extends Phaser.Scene {
   }
 
   // Back button and Esc key do the same thing.
-  protected addBack(centerX: number) {
-    const goBack = () => this.scene.start('MenuScene');
+  protected addBack(centerX: number, sceneKey = 'MenuScene') {
+    const goBack = () => this.scene.start(sceneKey);
     new Button(this, centerX, 530, 'Back', goBack, 160);
     this.input.keyboard?.on('keydown-ESC', goBack);
   }

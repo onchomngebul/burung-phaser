@@ -9,13 +9,18 @@ export type CloudColors = { main: number; shade: number };
 export type GroundColors = { soil: number; top: number; stone: number; grass?: number }; // no grass = tanpa rumput
 export type PipeColors = { body: number; lip: number };
 
-export const DEFAULT_LIVES = 3; // nyawa di awal tiap level
+export const DEFAULT_LIVES = 3; // nyawa di awal tiap stage
+
+// Each level has 5 stages: 1-1 sampai 1-5. Tiap stage lebih susah dari sebelumnya.
+export const STAGES_PER_LEVEL = 5;
+const TARGET_STEP = 2; // target naik segini tiap stage
+const SPEED_STEP = 8; // speed naik segini tiap stage (px per detik)
 
 export type Level = {
   name: string;
-  target: number; // points to finish the level
+  target: number; // points to finish stage 1
   lives?: number; // optional: kosong = pakai DEFAULT_LIVES
-  speed: number; // kecepatan pipa dan tanah (px per detik)
+  speed: number; // kecepatan pipa dan tanah di stage 1 (px per detik)
   maxPipeHeight: number; // pipa paling tinggi (px), minimal 100
   stormChance: number; // peluang awan/asteroid berpetir: 0 = tidak ada, 0.1 = 10%, 1 = semua
   meteors?: boolean; // optional: kosong = tidak ada meteor
@@ -45,7 +50,7 @@ export const LEVELS: Level[] = [
   {
     name: 'Pantai',
     target: 30,
-    speed: 170,
+    speed: 190,
     maxPipeHeight: 320,
     stormChance: 0.1,
     sky: 0x8adcee,
@@ -57,7 +62,7 @@ export const LEVELS: Level[] = [
   {
     name: 'Perkotaan',
     target: 40,
-    speed: 190,
+    speed: 230,
     maxPipeHeight: 370,
     stormChance: 0.15,
     sky: 0xb9a9d6,
@@ -69,7 +74,7 @@ export const LEVELS: Level[] = [
   {
     name: 'Gunung Berapi',
     target: 50,
-    speed: 210,
+    speed: 270,
     maxPipeHeight: 340,
     stormChance: 0.2,
     meteors: true,
@@ -83,7 +88,7 @@ export const LEVELS: Level[] = [
   {
     name: 'Luar Angkasa',
     target: 60,
-    speed: 230,
+    speed: 310,
     maxPipeHeight: 370,
     stormChance: 0.25,
     meteors: true,
@@ -94,3 +99,17 @@ export const LEVELS: Level[] = [
     pipes: { body: 0x3e9c94, lip: 0x55b8af },
   },
 ];
+
+// Target and speed of one stage. Index mulai dari 0.
+export function getStage(levelIndex: number, stageIndex: number) {
+  const { target, speed } = LEVELS[levelIndex];
+  return {
+    target: target + stageIndex * TARGET_STEP,
+    speed: speed + stageIndex * SPEED_STEP,
+  };
+}
+
+// 0, 1 -> "1-2"
+export function getStageName(levelIndex: number, stageIndex: number) {
+  return `${levelIndex + 1}-${stageIndex + 1}`;
+}

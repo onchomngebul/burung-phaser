@@ -6,6 +6,7 @@ import { HighScoreScene } from './scenes/HighScoreScene';
 import { LevelSelectScene } from './scenes/LevelSelectScene';
 import { MenuScene } from './scenes/MenuScene';
 import { OptionsScene } from './scenes/OptionsScene';
+import { StageSelectScene } from './scenes/StageSelectScene';
 
 // Konfigurasi game: mirip "Project Settings" di Unity.
 new Phaser.Game({
@@ -23,5 +24,13 @@ new Phaser.Game({
     arcade: { gravity: { x: 0, y: 900 }, debug: false },
   },
   // Scene list, mirip Build Settings di Unity: yang pertama langsung jalan.
-  scene: [MenuScene, LevelSelectScene, OptionsScene, HighScoreScene, CreditsScene, GameScene],
+  scene: [
+    MenuScene,
+    LevelSelectScene,
+    StageSelectScene,
+    OptionsScene,
+    HighScoreScene,
+    CreditsScene,
+    GameScene,
+  ],
 });

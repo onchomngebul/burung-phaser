@@ -1,4 +1,4 @@
-import { LEVELS } from '../levels';
+import { getStage, LEVELS, STAGES_PER_LEVEL } from '../levels';
 import { getRecords } from '../save';
 import { Button } from '../ui/Button';
 import { MenuScreen } from '../ui/MenuScreen';
@@ -6,7 +6,7 @@ import { MenuScreen } from '../ui/MenuScreen';
 const FIRST_BUTTON_Y = 180;
 const BUTTON_GAP = 62;
 
-// Choose a level. Semua level terbuka.
+// Choose a level, lalu pilih stage di layar berikutnya. Semua level terbuka.
 export class LevelSelectScene extends MenuScreen {
   protected readonly title = 'SELECT LEVEL';
 
@@ -16,10 +16,12 @@ export class LevelSelectScene extends MenuScreen {
 
   protected build(centerX: number) {
     const records = getRecords();
-    LEVELS.forEach(({ name, target }, i) => {
-      const done = records[i].points >= target ? ' - selesai' : '';
-      const play = () => this.scene.start('GameScene', { levelIndex: i });
-      new Button(this, centerX, FIRST_BUTTON_Y + i * BUTTON_GAP, `${i + 1}. ${name}${done}`, play, 340);
+    LEVELS.forEach(({ name }, i) => {
+      // Count finished stages: poin sudah mencapai target.
+      const done = records[i].filter(({ points }, s) => points >= getStage(i, s).target).length;
+      const label = `${i + 1}. ${name}  ${done}/${STAGES_PER_LEVEL}`;
+      const open = () => this.scene.start('StageSelectScene', { levelIndex: i });
+      new Button(this, centerX, FIRST_BUTTON_Y + i * BUTTON_GAP, label, open, 340);
     });
     this.addBack(centerX);
   }
